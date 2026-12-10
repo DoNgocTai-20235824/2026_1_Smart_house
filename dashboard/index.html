@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SmartFarm IoT Dashboard — Real-time monitoring and control for your intelligent greenhouse system.">
+  <title>SmartFarm IoT — Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,500,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Ambient light overlay -->
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- Offline banner (hidden by default) -->
+  <div class="offline-banner" id="offlineBanner" role="alert" aria-live="assertive">
+    Server connection lost. Waiting to reconnect&hellip;
+  </div>
+
+  <!-- ══════════════════════════════════
+       TOPBAR
+  ══════════════════════════════════ -->
+  <header class="topbar">
+    <div class="logo-area">
+      <div class="logo-mark" aria-hidden="true">
+        <span class="material-symbols-outlined">eco</span>
+      </div>
+      <div>
+        <div class="logo-name">SmartFarm</div>
+      </div>
+    </div>
+
+    <div class="status-area">
+      <span id="last-update" class="last-update-text" aria-live="polite">Last update: --:--:--</span>
+      <div id="esp-status" class="sensor-badge warn" role="status" aria-live="polite">
+        <span id="status-dot" class="status-dot offline" aria-hidden="true"></span>
+        Connecting&hellip;
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════
+       MAIN LAYOUT
+  ══════════════════════════════════ -->
+  <div class="layout">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+      <nav class="menu" aria-label="Main navigation">
+        <button class="menu-item active" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="menu-item" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">monitoring</span>
+          <span>Monitoring</span>
+        </button>
+        <button class="menu-item" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+          <span>Controls</span>
+        </button>
+        <button class="menu-item" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">history</span>
+          <span>History</span>
+        </button>
+        <button class="menu-item" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+          <span>Alerts</span>
+        </button>
+        <button class="menu-item" type="button">
+          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="zone-card">
+        <div class="zone-row">
+          <span class="material-symbols-outlined zone-icon" aria-hidden="true">eco</span>
+          <div>
+            <p class="zone-title">Farm Zone A</p>
+            <p class="zone-subtitle">Greenhouse 01</p>
+          </div>
+          <span class="material-symbols-outlined zone-caret" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── MAIN CONTENT ── -->
+    <main class="main-content">
+
+      <!-- ── SENSOR CARDS ── -->
+      <section class="sensor-row" aria-label="Live sensor readings">
+
+        <!-- Temperature -->
+        <article class="card sensor-card" data-accent="temp" aria-label="Temperature sensor">
+          <div class="sensor-header">
+            <div class="sensor-title">
+              <span class="sensor-label">Live Reading</span>
+              <span class="sensor-name">Temperature</span>
+            </div>
+            <div class="sensor-icon-wrap temp-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">thermostat</span>
+            </div>
+          </div>
+          <div class="sensor-value" aria-label="Temperature value">
+            <span id="val-temp">--</span><span class="sensor-unit">°C</span>
+          </div>
+          <div class="sensor-status-row">
+            <span id="badge-temp" class="chip" role="status">--</span>
+            <span class="sensor-range">Max 50 °C</span>
+          </div>
+          <div class="progress-container" role="none">
+            <div class="progress-track">
+              <div id="prog-temp" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Air Humidity -->
+        <article class="card sensor-card" data-accent="humi" aria-label="Humidity sensor">
+          <div class="sensor-header">
+            <div class="sensor-title">
+              <span class="sensor-label">Live Reading</span>
+              <span class="sensor-name">Air Humidity</span>
+            </div>
+            <div class="sensor-icon-wrap humi-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">water_drop</span>
+            </div>
+          </div>
+          <div class="sensor-value" aria-label="Humidity value">
+            <span id="val-humi">--</span><span class="sensor-unit">%</span>
+          </div>
+          <div class="sensor-status-row">
+            <span id="badge-humi" class="chip" role="status">--</span>
+            <span class="sensor-range">Ideal 30–85 %</span>
+          </div>
+          <div class="progress-container" role="none">
+            <div class="progress-track">
+              <div id="prog-humi" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Soil Moisture -->
+        <article class="card sensor-card" data-accent="soil" aria-label="Soil moisture sensor">
+          <div class="sensor-header">
+            <div class="sensor-title">
+              <span class="sensor-label">Live Reading</span>
+              <span class="sensor-name">Soil Moisture</span>
+            </div>
+            <div class="sensor-icon-wrap soil-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">grass</span>
+            </div>
+          </div>
+          <div class="sensor-value" aria-label="Soil moisture value">
+            <span id="val-soil">--</span><span class="sensor-unit">%</span>
+          </div>
+          <div class="sensor-status-row">
+            <span id="badge-soil" class="chip" role="status">--</span>
+            <span class="sensor-range">0–100 %</span>
+          </div>
+          <div class="progress-container" role="none">
+            <div class="progress-track">
+              <div id="prog-soil" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ── BENTO GRID ── -->
+      <div class="dashboard-grid">
+
+        <!-- LEFT: Controls + Settings -->
+        <div class="grid-col">
+
+          <!-- Control Panel -->
+          <section class="card" aria-label="Control panel">
+            <div class="panel-header">
+              <div class="panel-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">settings_suggest</span>
+              </div>
+              Control Panel
+            </div>
+
+            <div class="mode-selector" role="group" aria-label="Operation mode">
+              <button id="mode-auto"   class="mode-btn active" onclick="setMode('auto')"   aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true">bolt</span> Auto
+              </button>
+              <button id="mode-manual" class="mode-btn"        onclick="setMode('manual')" aria-pressed="false">
+                <span class="material-symbols-outlined" aria-hidden="true">front_hand</span> Manual
+              </button>
+            </div>
+
+            <!-- Cooling Fan -->
+            <div class="device-card" id="card-fan">
+              <div class="device-info">
+                <div class="device-icon-box" aria-hidden="true">
+                  <span class="material-symbols-outlined">mode_fan</span>
+                </div>
+                <div>
+                  <div class="device-name">Cooling Fan</div>
+                  <div class="device-status" id="status-fan" aria-live="polite">Off</div>
+                </div>
+              </div>
+              <label class="switch" aria-label="Toggle cooling fan">
+                <input type="checkbox" id="toggle-fan" onchange="toggleDevice('fan', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <!-- Water Pump -->
+            <div class="device-card" id="card-pump">
+              <div class="device-info">
+                <div class="device-icon-box" aria-hidden="true">
+                  <span class="material-symbols-outlined">water_pump</span>
+                </div>
+                <div>
+                  <div class="device-name">Water Pump</div>
+                  <div class="device-status" id="status-pump" aria-live="polite">Off</div>
+                </div>
+              </div>
+              <label class="switch" aria-label="Toggle water pump">
+                <input type="checkbox" id="toggle-pump" onchange="toggleDevice('pump', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </section>
+
+          <!-- System Settings -->
+          <section class="card" aria-label="System settings">
+            <div class="panel-header">
+              <div class="panel-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">tune</span>
+              </div>
+              System Settings
+            </div>
+
+            <div class="settings-grid">
+              <div class="setting-item">
+                <label class="setting-label" for="set-temp">Temp Threshold</label>
+                <div class="setting-input-wrap">
+                  <span class="material-symbols-outlined setting-icon" aria-hidden="true">thermostat</span>
+                  <input type="number" id="set-temp" class="setting-input"
+                         value="33" min="0" max="60"
+                         aria-label="Temperature threshold in Celsius"
+                         onchange="updateSettings()">
+                  <span class="setting-unit">°C</span>
+                </div>
+              </div>
+              <div class="setting-item">
+                <label class="setting-label" for="set-soil">Soil Threshold</label>
+                <div class="setting-input-wrap">
+                  <span class="material-symbols-outlined setting-icon" aria-hidden="true">grass</span>
+                  <input type="number" id="set-soil" class="setting-input"
+                         value="40" min="0" max="100"
+                         aria-label="Soil moisture threshold in percent"
+                         onchange="updateSettings()">
+                  <span class="setting-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-note" role="note">
+              <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+              Synced with ESP32 in real-time
+            </div>
+          </section>
+
+        </div>
+
+        <!-- RIGHT: Chart + Logs -->
+        <div class="grid-col">
+
+          <!-- Historical Chart -->
+          <section class="card chart-card" aria-label="Historical sensor data chart">
+            <div class="trend-head">
+              <h3 class="section-title">
+                <span class="material-symbols-outlined section-icon trend" aria-hidden="true">monitoring</span>
+                <span>Environmental Trends</span>
+              </h3>
+              <div class="trend-actions">
+                <div class="tab-group" id="metricTabs">
+                  <button type="button" class="tab" onclick="activateTab(this, 'metricTabs')">Soil Moisture</button>
+                  <button type="button" class="tab active" onclick="activateTab(this, 'metricTabs')">Temperature</button>
+                </div>
+                <div class="tab-group" id="rangeTabs">
+                  <button type="button" class="tab active" onclick="activateTab(this, 'rangeTabs'); loadHistory('24h')">Last 24h</button>
+                  <button type="button" class="tab" onclick="activateTab(this, 'rangeTabs'); loadHistory('7d')">7 Days</button>
+                </div>
+              </div>
+            </div>
+            <script>
+                function activateTab(btn, group) {
+                    const buttons = document.querySelectorAll('#' + group + ' .tab');
+                    buttons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                }
+            </script>
+            <div class="chart-container">
+              <canvas id="historyChart" role="img" aria-label="Line chart of temperature, humidity, and soil moisture over time"></canvas>
+            </div>
+          </section>
+
+          <!-- Activity Logs -->
+          <section class="card" aria-label="Activity log">
+            <div class="panel-header">
+              <div class="panel-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">article</span>
+              </div>
+              Activity Logs
+            </div>
+            <div id="log-list" class="log-list" role="log" aria-live="polite" aria-label="System activity log">
+              <div class="log-item">
+                <span class="log-time">--:--</span>
+                <span>Initializing system&hellip;</span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <footer class="footer">&copy; 2026 Smart Farming System &mdash; Realtime via ESP32 + MQTT + Node.js Server.</footer>
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════
+       DEPENDENCIES
+  ══════════════════════════════════ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Patch Chart.js defaults for light theme BEFORE app.js initialises the chart -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof Chart !== 'undefined') {
+        Chart.defaults.color          = '#6b7280';
+        Chart.defaults.borderColor    = 'rgba(16,42,52,0.07)';
+        Chart.defaults.font.family    = "'Inter', system-ui, sans-serif";
+        Chart.defaults.font.size      = 12;
+      }
+    });
+  </script>
+
+  <script src="app.js"></script>
+</body>
+</html>

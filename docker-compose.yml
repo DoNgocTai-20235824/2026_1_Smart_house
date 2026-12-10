@@ -1,0 +1,46 @@
+services:
+  # 1. MQTT Broker (chạy trên PC - cổng 1883)
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0.18
+    container_name: smartfarm-mqtt-broker
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+
+  # 2. Cơ sở dữ liệu MongoDB (DB - lưu dữ liệu chuỗi thời gian & cấu hình)
+  mongodb:
+    image: mongo:7.0
+    container_name: smartfarm-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: smartfarm
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # 3. Server API + Web Dashboard (PC hoặc expose qua Cloudflare Tunnel)
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: smartfarm-server
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+      - mongodb
+    environment:
+      PORT: ${PORT:-3000}
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/smartfarm?authSource=admin
+      MQTT_BROKER_URL: mqtt://mqtt-broker:1883
+    ports:
+      - "${PORT:-3000}:3000"
+
+volumes:
+  mosquitto_data:
+  mongo_data:

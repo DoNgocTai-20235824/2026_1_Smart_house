@@ -1,0 +1,159 @@
+{
+  "info": {
+    "name": "SmartFarm IoT API",
+    "_postman_id": "a1b2c3d4-smartfarm-iot-2026",
+    "description": "Bộ sưu tập kiểm thử REST API cho hệ thống SmartFarm IoT (mục 3.5.2)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "deviceId", "value": "esp32-farm-01" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Server ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Get Device Config (ESP32 REST Sync)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/devices/{{deviceId}}/config"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has mode', () => pm.expect(pm.response.json()).to.have.property('mode'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Post Telemetry (Single)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"temp\": 29.5,\n  \"humi\": 68.0,\n  \"soil\": 55,\n  \"fan\": false,\n  \"pump\": false,\n  \"mode\": \"auto\"\n}"
+        },
+        "url": "{{baseUrl}}/api/telemetry"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Post Telemetry Batch",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"records\": [\n    { \"deviceId\": \"{{deviceId}}\", \"temp\": 28.0, \"humi\": 65.0, \"soil\": 50 },\n    { \"deviceId\": \"{{deviceId}}\", \"temp\": 28.4, \"humi\": 64.5, \"soil\": 49 }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/telemetry/batch"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('Inserted 2', () => pm.expect(pm.response.json().insertedCount).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Get Time-Series Telemetry (with Downsampling)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/telemetry?deviceId={{deviceId}}&interval=5m&limit=50"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has data array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Control Device (Manual Fan/Pump)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"manual\",\n  \"fan\": true,\n  \"pump\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/devices/{{deviceId}}/control"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Fan is true', () => pm.expect(pm.response.json().fan).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Update Threshold Settings",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"temp_threshold\": 32,\n  \"soil_threshold\": 45\n}"
+        },
+        "url": "{{baseUrl}}/api/devices/{{deviceId}}/settings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Threshold updated', () => pm.expect(pm.response.json().temp_threshold).to.eql(32));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
